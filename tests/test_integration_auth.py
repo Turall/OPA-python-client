@@ -51,9 +51,11 @@ class TestIntegrationAuth(unittest.TestCase):
 		Path(cls.policy_dir, "authz.rego").write_text(_AUTHZ_POLICY)
 
 		subprocess.run(
-			["docker", "rm", "-f", _CONTAINER_NAME], capture_output=True
+			["docker", "rm", "-f", _CONTAINER_NAME],
+			capture_output=True,
+			check=False,
 		)
-		subprocess.run(
+		result = subprocess.run(
 			[
 				"docker",
 				"run",
@@ -72,9 +74,16 @@ class TestIntegrationAuth(unittest.TestCase):
 				"--authorization=basic",
 				"/policies/authz.rego",
 			],
-			check=True,
 			capture_output=True,
+			check=False,
 		)
+		if result.returncode != 0:
+			# Docker is installed but unusable (daemon down, image
+			# pull failed, ...): skip instead of failing the suite.
+			raise unittest.SkipTest(
+				"Could not start the OPA test container: "
+				f"{result.stderr.decode(errors='replace').strip()[:300]}"
+			)
 
 		deadline = time.monotonic() + 15
 		while not _port_open("localhost", _PORT):
@@ -102,6 +111,7 @@ class TestIntegrationAuth(unittest.TestCase):
 					"list-policies",
 				],
 				capture_output=True,
+				check=False,
 			)
 			if result.returncode == 0:
 				break
@@ -115,7 +125,9 @@ class TestIntegrationAuth(unittest.TestCase):
 	@classmethod
 	def tearDownClass(cls):
 		subprocess.run(
-			["docker", "rm", "-f", _CONTAINER_NAME], capture_output=True
+			["docker", "rm", "-f", _CONTAINER_NAME],
+			capture_output=True,
+			check=False,
 		)
 		shutil.rmtree(cls.policy_dir, ignore_errors=True)
 
@@ -126,6 +138,7 @@ class TestIntegrationAuth(unittest.TestCase):
 			+ list(args),
 			capture_output=True,
 			text=True,
+			check=False,
 		)
 
 	def test_request_without_token_is_rejected(self):

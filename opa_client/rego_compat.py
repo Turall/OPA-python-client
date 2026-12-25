@@ -74,9 +74,7 @@ def prepare_policy_for_upload(
 
 	candidates = []
 	for include_import in (False, True):
-		upgraded = upgrade_policy_to_v1(
-			policy, include_import=include_import
-		)
+		upgraded = upgrade_policy_to_v1(policy, include_import=include_import)
 		if upgraded != policy and upgraded not in candidates:
 			candidates.append(upgraded)
 	return candidates

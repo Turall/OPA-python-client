@@ -226,9 +226,7 @@ class TestOpaClient(unittest.TestCase):
 		self.assertTrue(call_url.endswith("/v1/status"))
 
 	@patch("requests.Session.get")
-	def test_get_status_raises_http_error_when_plugin_disabled(
-		self, mock_get
-	):
+	def test_get_status_raises_http_error_when_plugin_disabled(self, mock_get):
 		error_response = Mock()
 		error_response.json.return_value = {
 			"code": "internal_error",
@@ -317,8 +315,12 @@ class TestOpaClient(unittest.TestCase):
 		)
 		self.assertEqual(result, [True, False])
 		payload = mock_post.call_args.kwargs["json"]
-		self.assertIn("r0 := data.app.abac.allow with input as", payload["query"])
-		self.assertIn("r1 := data.app.abac.allow with input as", payload["query"])
+		self.assertIn(
+			"r0 := data.app.abac.allow with input as", payload["query"]
+		)
+		self.assertIn(
+			"r1 := data.app.abac.allow with input as", payload["query"]
+		)
 
 	@patch("requests.Session.post")
 	def test_bulk_query_rule_with_dict_input(self, mock_post):

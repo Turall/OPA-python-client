@@ -78,9 +78,7 @@ def _cmd_bulk_query_rule(client, args):
 			inputs = json.load(file)
 	else:
 		inputs = _load_json(args.inputs_json)
-	_print(
-		client.bulk_query_rule(inputs, args.package_path, args.rule_name)
-	)
+	_print(client.bulk_query_rule(inputs, args.package_path, args.rule_name))
 
 
 def _cmd_health(client, args):
@@ -176,9 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	bulk_query_rule.add_argument("package_path")
 	bulk_query_rule.add_argument("rule_name", nargs="?", default=None)
-	inputs_source = bulk_query_rule.add_mutually_exclusive_group(
-		required=True
-	)
+	inputs_source = bulk_query_rule.add_mutually_exclusive_group(required=True)
 	inputs_source.add_argument(
 		"--inputs-file",
 		help="Path to a JSON file containing a list or object of inputs",
@@ -225,7 +221,9 @@ def main(argv=None) -> int:
 	except ConnectionsError as e:
 		print(f"error: {e.message}", file=sys.stderr)
 		return 1
-	except Exception as e:
+	except Exception as e:  # noqa: BLE001 - intentional top-level catch-all so
+		# any command failure prints a clean message and exits 1
+		# instead of dumping a traceback at the user.
 		print(f"error: {e}", file=sys.stderr)
 		return 1
 	finally:

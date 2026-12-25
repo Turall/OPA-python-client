@@ -1,9 +1,10 @@
-from typing import Any, Dict, List, Optional, Union
+from abc import ABC, abstractmethod
+from typing import Any
 
 from .rego_compat import prepare_policy_for_upload, raise_rego_parse_error
 
 
-class BaseClient:
+class BaseClient(ABC):
 	"""
 	Base class for OpaClient implementations.
 
@@ -16,9 +17,9 @@ class BaseClient:
 		port: int = 8181,
 		version: str = "v1",
 		ssl: bool = False,
-		cert: Optional[Union[str, tuple]] = None,
-		headers: Optional[dict] = None,
-		token: Optional[str] = None,
+		cert: str | tuple | None = None,
+		headers: dict | None = None,
+		token: str | None = None,
 		retries: int = 2,
 		timeout: float = 1.5,
 	):
@@ -52,114 +53,118 @@ class BaseClient:
 		return prepare_policy_for_upload(policy, error, rego_compat)
 
 	# Abstract methods to be implemented in subclasses
-	def close_connection(self):
-		raise NotImplementedError
+	@abstractmethod
+	def close_connection(self): ...
 
-	def check_connection(self) -> str:
-		raise NotImplementedError
+	@abstractmethod
+	def check_connection(self) -> str: ...
 
-	def _init_session(self):
-		raise NotImplementedError
+	@abstractmethod
+	def _init_session(self): ...
 
+	@abstractmethod
 	def check_health(
-		self, query: Dict[str, bool] = None, diagnostic_url: str = None
-	) -> bool:
-		raise NotImplementedError
+		self,
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
+	) -> bool: ...
 
-	def get_policies_list(self) -> list:
-		raise NotImplementedError
+	@abstractmethod
+	def get_policies_list(self) -> list: ...
 
-	def get_policies_info(self) -> dict:
-		raise NotImplementedError
+	@abstractmethod
+	def get_policies_info(self) -> dict: ...
 
+	@abstractmethod
 	def update_policy_from_string(
 		self, new_policy: str, endpoint: str, rego_compat: bool = True
-	) -> bool:
-		raise NotImplementedError
+	) -> bool: ...
 
-	def update_policy_from_file(self, filepath: str, endpoint: str) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def update_policy_from_file(
+		self, filepath: str, endpoint: str
+	) -> bool: ...
 
-	def update_policy_from_url(self, url: str, endpoint: str) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def update_policy_from_url(self, url: str, endpoint: str) -> bool: ...
 
-	def update_or_create_data(self, new_data: dict, endpoint: str) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def update_or_create_data(self, new_data: dict, endpoint: str) -> bool: ...
 
-	def patch_data(self, endpoint: str, patches: list) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def patch_data(self, endpoint: str, patches: list) -> bool: ...
 
+	@abstractmethod
 	def get_data(
-		self, data_name: str = "", query_params: Dict[str, bool] = None
-	) -> dict:
-		raise NotImplementedError
+		self, data_name: str = "", query_params: dict[str, bool] | None = None
+	) -> dict: ...
 
+	@abstractmethod
 	def policy_to_file(
 		self,
 		policy_name: str,
-		path: Optional[str] = None,
+		path: str | None = None,
 		filename: str = "opa_policy.rego",
-	) -> bool:
-		raise NotImplementedError
+	) -> bool: ...
 
-	def get_policy(self, policy_name: str) -> dict:
-		raise NotImplementedError
+	@abstractmethod
+	def get_policy(self, policy_name: str) -> dict: ...
 
-	def delete_policy(self, policy_name: str) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def delete_policy(self, policy_name: str) -> bool: ...
 
-	def delete_data(self, data_name: str) -> bool:
-		raise NotImplementedError
+	@abstractmethod
+	def delete_data(self, data_name: str) -> bool: ...
 
+	@abstractmethod
 	def query_rule(
 		self,
 		input_data: dict,
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
-	) -> dict:
-		raise NotImplementedError
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
+	) -> dict: ...
 
+	@abstractmethod
 	def ad_hoc_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		query_params: Dict[str, bool] = None,
-	) -> dict:
-		raise NotImplementedError
+		input_data: dict | None = None,
+		query_params: dict[str, bool] | None = None,
+	) -> dict: ...
 
+	@abstractmethod
 	def bulk_query_rule(
 		self,
-		inputs: Union[List[dict], Dict[str, dict]],
+		inputs: list[dict] | dict[str, dict],
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
-	) -> Union[List[Any], Dict[str, Any]]:
-		raise NotImplementedError
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
+	) -> list[Any] | dict[str, Any]: ...
 
+	@abstractmethod
 	def compile_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		unknowns: Optional[list] = None,
-		options: Optional[dict] = None,
-	) -> dict:
-		raise NotImplementedError
+		input_data: dict | None = None,
+		unknowns: list | None = None,
+		options: dict | None = None,
+	) -> dict: ...
 
-	def get_config(self) -> dict:
-		raise NotImplementedError
+	@abstractmethod
+	def get_config(self) -> dict: ...
 
-	def get_metrics(self) -> str:
-		raise NotImplementedError
+	@abstractmethod
+	def get_metrics(self) -> str: ...
 
-	def get_status(self) -> dict:
-		raise NotImplementedError
+	@abstractmethod
+	def get_status(self) -> dict: ...
 
+	@abstractmethod
 	def wait_for_ready(
 		self,
 		timeout: float = 10.0,
 		interval: float = 0.5,
-		query: Dict[str, bool] = None,
-		diagnostic_url: str = None,
-	) -> bool:
-		raise NotImplementedError
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
+	) -> bool: ...

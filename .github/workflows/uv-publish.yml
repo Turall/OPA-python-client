@@ -14,6 +14,7 @@ jobs:
         python-version: '3.10'
     - name: Build and publish
       run: |
-        uv version $(git describe --tags --abbrev=0)
+        # Version is single-sourced from opa_client/__init__.py (see
+        # [tool.hatch.version] in pyproject.toml), so it is not set here.
         uv build
         uv publish --username ${{ secrets.PYPI_USERNAME }} --password ${{ secrets.PYPI_PASSWORD }}

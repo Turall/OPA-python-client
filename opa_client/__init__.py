@@ -11,8 +11,10 @@ def create_opa_client(async_mode=False, *args, **kwargs):
 		return OpaClient(*args, **kwargs)
 
 
-__version__ = "3.0.0"
+# Single source of truth for the package version. pyproject.toml reads this
+# value via [tool.hatch.version]; bump it here (and tag the release) to ship.
+__version__ = "3.0.1"
 __author__ = "Tural Muradov"
 __license__ = "MIT"
 
-__all__ = ["OpaClient", "create_opa_client", "AsyncOpaClient"]
+__all__ = ["AsyncOpaClient", "OpaClient", "create_opa_client"]

@@ -3,7 +3,7 @@ import os
 import re
 import threading
 import time
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 from urllib.parse import urlencode
 
 import requests
@@ -11,7 +11,6 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .base import BaseClient
-from .rego_compat import is_v0_rego_syntax_error
 from .errors import (
 	ConnectionsError,
 	DeleteDataError,
@@ -23,6 +22,7 @@ from .errors import (
 	QueryExecuteError,
 	TypeException,
 )
+from .rego_compat import is_v0_rego_syntax_error
 
 _REGO_IDENTIFIER_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
@@ -108,7 +108,9 @@ class OpaClient(BaseClient):
 			) from e
 
 	def check_health(
-		self, query: Dict[str, bool] = None, diagnostic_url: str = None
+		self,
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
 	) -> bool:
 		"""
 		Check if OPA is healthy.
@@ -172,8 +174,8 @@ class OpaClient(BaseClient):
 		self,
 		timeout: float = 10.0,
 		interval: float = 0.5,
-		query: Dict[str, bool] = None,
-		diagnostic_url: str = None,
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
 	) -> bool:
 		"""
 		Block until the OPA server reports healthy, or raise ConnectionsError
@@ -228,10 +230,10 @@ class OpaClient(BaseClient):
 				]
 			)
 			rules = list(
-				set(
+				{
 					rule.get("head", {}).get("name")
 					for rule in ast.get("rules", [])
-				)
+				}
 			)
 			policy_url = f"{self.root_url}/{package_path}"
 			rules_urls = [f"{policy_url}/{rule}" for rule in rules if rule]
@@ -383,7 +385,7 @@ class OpaClient(BaseClient):
 		raise PatchDataError(error.get("code"), error.get("message"))
 
 	def get_data(
-		self, data_name: str = "", query_params: Dict[str, bool] = None
+		self, data_name: str = "", query_params: dict[str, bool] | None = None
 	) -> dict:
 		"""
 		Get OPA data.
@@ -411,7 +413,7 @@ class OpaClient(BaseClient):
 	def policy_to_file(
 		self,
 		policy_name: str,
-		path: Optional[str] = None,
+		path: str | None = None,
 		filename: str = "opa_policy.rego",
 	) -> bool:
 		"""
@@ -502,8 +504,8 @@ class OpaClient(BaseClient):
 		self,
 		input_data: dict,
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
 	) -> dict:
 		"""
 		Query a specific rule in a package.
@@ -534,8 +536,8 @@ class OpaClient(BaseClient):
 	def ad_hoc_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		query_params: Dict[str, bool] = None,
+		input_data: dict | None = None,
+		query_params: dict[str, bool] | None = None,
 	) -> dict:
 		"""
 		Execute an ad-hoc query.
@@ -556,19 +558,17 @@ class OpaClient(BaseClient):
 		if input_data:
 			payload["input"] = input_data
 
-		response = self._session.post(
-			url, json=payload, timeout=self.timeout
-		)
+		response = self._session.post(url, json=payload, timeout=self.timeout)
 		response.raise_for_status()
 		return response.json()
 
 	def bulk_query_rule(
 		self,
-		inputs: Union[List[dict], Dict[str, dict]],
+		inputs: list[dict] | dict[str, dict],
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
-	) -> Union[List[Any], Dict[str, Any]]:
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
+	) -> list[Any] | dict[str, Any]:
 		"""
 		Evaluate the same rule against many different inputs in a single
 		round-trip. Each input is evaluated with its own `with input as
@@ -634,9 +634,9 @@ class OpaClient(BaseClient):
 	def compile_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		unknowns: Optional[list] = None,
-		options: Optional[dict] = None,
+		input_data: dict | None = None,
+		unknowns: list | None = None,
+		options: dict | None = None,
 	) -> dict:
 		"""
 		Partially evaluate and compile a query using the Compile API.
@@ -664,9 +664,7 @@ class OpaClient(BaseClient):
 		if options:
 			payload["options"] = options
 
-		response = self._session.post(
-			url, json=payload, timeout=self.timeout
-		)
+		response = self._session.post(url, json=payload, timeout=self.timeout)
 		response.raise_for_status()
 		return response.json()
 

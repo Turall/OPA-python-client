@@ -51,7 +51,7 @@ client = create_opa_client(host="localhost", port=8181)
 
 ```
 
-Check OPA healthy. If you want check bundels or plugins, add query params for this.
+Check OPA healthy. If you want check bundles or plugins, add query params for this.
 
 ```python
 from opa_client.opa import OpaClient
@@ -79,7 +79,7 @@ async def main():
 # Run the async main function
 asyncio.run(main())
 ```
-or with clien factory
+or with client factory
 
 ```python
 from opa_client import create_opa_client

@@ -5,7 +5,7 @@ import re
 import ssl
 import time
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 from urllib.parse import urlencode
 
 import aiofiles
@@ -55,7 +55,7 @@ class AsyncOpaClient(BaseClient):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		# Initialize the session attributes
-		self._session: Optional[ClientSession] = None
+		self._session: ClientSession | None = None
 		self._connector = None  # Will be initialized in _init_session
 
 	async def __aenter__(self):
@@ -100,9 +100,7 @@ class AsyncOpaClient(BaseClient):
 		attempt = 0
 		while True:
 			try:
-				response = await self._session.request(
-					method, url, **kwargs
-				)
+				response = await self._session.request(method, url, **kwargs)
 			except aiohttp.ClientConnectionError:
 				if attempt >= self.retries:
 					raise
@@ -150,7 +148,9 @@ class AsyncOpaClient(BaseClient):
 			) from e
 
 	async def check_health(
-		self, query: Dict[str, bool] = None, diagnostic_url: str = None
+		self,
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
 	) -> bool:
 		"""
 		Check if OPA is healthy.
@@ -168,7 +168,9 @@ class AsyncOpaClient(BaseClient):
 		try:
 			async with self._request("GET", url) as response:
 				return response.status == 200
-		except Exception:
+		# Mirror the sync client, which catches requests' RequestException:
+		# any transport-level failure means "not healthy".
+		except (aiohttp.ClientError, TimeoutError):
 			return False
 
 	async def get_config(self) -> dict:
@@ -214,8 +216,8 @@ class AsyncOpaClient(BaseClient):
 		self,
 		timeout: float = 10.0,
 		interval: float = 0.5,
-		query: Dict[str, bool] = None,
-		diagnostic_url: str = None,
+		query: dict[str, bool] | None = None,
+		diagnostic_url: str | None = None,
 	) -> bool:
 		"""
 		Wait until the OPA server reports healthy, or raise ConnectionsError
@@ -274,10 +276,10 @@ class AsyncOpaClient(BaseClient):
 					]
 				)
 				rules = list(
-					set(
+					{
 						rule.get("head", {}).get("name")
 						for rule in ast.get("rules", [])
-					)
+					}
 				)
 				policy_url = f"{self.root_url}/{package_path}"
 				rules_urls = [f"{policy_url}/{rule}" for rule in rules if rule]
@@ -428,7 +430,7 @@ class AsyncOpaClient(BaseClient):
 			raise PatchDataError(error.get("code"), error.get("message"))
 
 	async def get_data(
-		self, data_name: str = "", query_params: Dict[str, bool] = None
+		self, data_name: str = "", query_params: dict[str, bool] | None = None
 	) -> dict:
 		"""
 		Get OPA data.
@@ -456,7 +458,7 @@ class AsyncOpaClient(BaseClient):
 	async def policy_to_file(
 		self,
 		policy_name: str,
-		path: Optional[str] = None,
+		path: str | None = None,
 		filename: str = "opa_policy.rego",
 	) -> bool:
 		"""
@@ -551,8 +553,8 @@ class AsyncOpaClient(BaseClient):
 		self,
 		input_data: dict,
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
 	) -> dict:
 		"""
 		Query a specific rule in a package.
@@ -583,8 +585,8 @@ class AsyncOpaClient(BaseClient):
 	async def ad_hoc_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		query_params: Dict[str, bool] = None,
+		input_data: dict | None = None,
+		query_params: dict[str, bool] | None = None,
 	) -> dict:
 		"""
 		Execute an ad-hoc query.
@@ -611,11 +613,11 @@ class AsyncOpaClient(BaseClient):
 
 	async def bulk_query_rule(
 		self,
-		inputs: Union[List[dict], Dict[str, dict]],
+		inputs: list[dict] | dict[str, dict],
 		package_path: str,
-		rule_name: Optional[str] = None,
-		query_params: Dict[str, bool] = None,
-	) -> Union[List[Any], Dict[str, Any]]:
+		rule_name: str | None = None,
+		query_params: dict[str, bool] | None = None,
+	) -> list[Any] | dict[str, Any]:
 		"""
 		Evaluate the same rule against many different inputs in a single
 		round-trip. Each input is evaluated with its own `with input as
@@ -681,9 +683,9 @@ class AsyncOpaClient(BaseClient):
 	async def compile_query(
 		self,
 		query: str,
-		input_data: dict = None,
-		unknowns: Optional[list] = None,
-		options: Optional[dict] = None,
+		input_data: dict | None = None,
+		unknowns: list | None = None,
+		options: dict | None = None,
 	) -> dict:
 		"""
 		Partially evaluate and compile a query using the Compile API.

@@ -1,24 +1,34 @@
+import socket
 import unittest
 
 from opa_client.errors import (
-	ConnectionsError,
 	PatchDataError,
 	PolicyNotFoundError,
 	QueryExecuteError,
 )
 from opa_client.opa import OpaClient
 
+_OPA_HOST = "localhost"
+_OPA_PORT = 8181
 
+
+def _opa_reachable() -> bool:
+	try:
+		with socket.create_connection((_OPA_HOST, _OPA_PORT), timeout=0.5):
+			return True
+	except OSError:
+		return False
+
+
+@unittest.skipUnless(
+	_opa_reachable(),
+	f"No OPA server reachable at {_OPA_HOST}:{_OPA_PORT}; start one with "
+	"'docker run -it --rm -p 8181:8181 openpolicyagent/opa run --server'.",
+)
 class TestIntegrationOpaClient(unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
-		cls.client = OpaClient(host="localhost", port=8181)
-		try:
-			cls.client.check_connection()
-		except ConnectionsError:
-			raise RuntimeError(
-				"OPA server is not running. Please start the OPA server before running tests."
-			)
+		cls.client = OpaClient(host=_OPA_HOST, port=_OPA_PORT)
 
 	@classmethod
 	def tearDownClass(cls):
